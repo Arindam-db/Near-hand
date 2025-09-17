@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>NearHand — Minimal MVP</title>
+  <meta name="description" content="NearHand — Book local photographers, electricians, tutors & more. Minimal demo MVP." />
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <!--
+    NearHand MVP demo (single-file).
+    How to use:
+      1) Save this file as NearHand-MVP.html and open in your browser.
+      2) This demo uses localStorage to simulate a database.
+      3) For production, consider Supabase (Postgres), Firebase, or a Node/Express + PostgreSQL backend.
+
+    Recommended production DB options:
+      - Supabase (Postgres) - easy for beginners, provides auth & storage.
+      - Firebase (Firestore) - realtime + easy auth, great for prototyping.
+      - PostgreSQL (self-hosted or managed) - best long term for relational data.
+
+    Example minimal SQL schema (recommended for Postgres):
+    -- users table
+    CREATE TABLE users (id SERIAL PRIMARY KEY, name TEXT, email TEXT UNIQUE, phone TEXT, role TEXT, created_at TIMESTAMP DEFAULT now());
+    CREATE TABLE services (id SERIAL PRIMARY KEY, provider_id INT REFERENCES users(id), category TEXT, title TEXT, price INT, duration_minutes INT, description TEXT);
+    CREATE TABLE bookings (id SERIAL PRIMARY KEY, service_id INT REFERENCES services(id), client_id INT REFERENCES users(id), start_at TIMESTAMP, status TEXT, deposit_paid INT, total_price INT, created_at TIMESTAMP DEFAULT now());
+    CREATE TABLE reviews (id SERIAL PRIMARY KEY, booking_id INT REFERENCES bookings(id), rating INT, comment TEXT, created_at TIMESTAMP DEFAULT now());
+  -->
+
+  <header>
+    <div class="brand">
+      <div class="logo">NH</div>
+      <div>
+        <div class="fw-700">NearHand</div>
+        <div class="small">Trusted local services, just a click away</div>
+      </div>
+    </div>
+    <nav class="row items-center">
+      <span id="userChip" class="small muted hidden"></span>
+      <button id="logoutBtn" class="btn secondary hidden">Logout</button>
+      <button id="openProviderBtn" class="btn secondary">Become a Provider</button>
+      <button id="loginBtn" class="btn">Login / Signup</button>
+    </nav>
+  </header>
+
+  <main class="container">
+    <section class="hero">
+      <div class="hero-left">
+        <h1 class="m-0">Find trusted local pros — quick booking, small assurance deposit</h1>
+        <p class="muted">Photographers, barbers, electricians, tutors and more — discover and book verified providers near you.</p>
+        <div class="search">
+          <input id="searchInput" type="search" placeholder="Search services or providers (eg. photographer, barber)" />
+          <button id="searchBtn" class="btn">Search</button>
+        </div>
+        <div class="mt-12 flex gap-10 flex-wrap">
+          <div class="pill">Photography</div><div class="pill">Barber</div><div class="pill">Electrician</div><div class="pill">Tutor</div>
+        </div>
+      </div>
+      <div class="w-360">
+        <div class="card p-18">
+          <div class="fw-600">Booking Quick Demo</div>
+          <div class="small muted">Pick a service, pay a small deposit (simulated), and leave a rating after completion.</div>
+          <div class="mt-12">
+            <button id="showFeatured" class="btn">View Featured</button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="mt-18">
+      <div class="flex justify-between items-center">
+        <h3 class="m-0">Featured Services</h3>
+        <div class="muted">Found <span id="count">0</span> providers</div>
+      </div>
+
+      <div id="servicesGrid" class="grid mt-12">
+        <!-- service cards inserted here -->
+      </div>
+    </section>
+
+    <section class="mt-18">
+      <h3 class="m-0">Providers</h3>
+      <div id="providers" class="provider-list mt-12"></div>
+    </section>
+
+    <footer>
+      © NearHand — demo MVP • This is a single-file prototype using localStorage. For production use Supabase / Postgres or Firebase.
+    </footer>
+  </main>
+
+  <!-- Provider Signup Modal -->
+  <div id="providerModal" class="modal">
+    <div class="panel">
+      <div class="flex justify-between items-center"><strong>Register as Provider</strong><button onclick="closeModal('providerModal')">✖</button></div>
+      <p class="small muted">Create a simple provider profile and add one sample service.</p>
+      <label>Name<input id="prov_name" /></label>
+      <label>Email<input id="prov_email" type="email" /></label>
+      <label>Phone<input id="prov_phone" /></label>
+      <label>Category<select id="prov_category"><option>Photographer</option><option>Barber</option><option>Electrician</option><option>Tutor</option></select></label>
+      <label>Service Title<input id="prov_service_title" placeholder="Eg: Portrait photography 1-hr"/></label>
+      <label>Price (INR)<input id="prov_price" type="number" value="500"/></label>
+      <label>Description<textarea id="prov_desc" rows="3"></textarea></label>
+      <div class="cta-row">
+        <button id="saveProvider" class="btn">Save & Publish</button>
+        <button onclick="closeModal('providerModal')" class="btn secondary">Cancel</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Login / Signup Modal -->
+  <div id="loginModal" class="modal">
+    <div class="panel">
+      <div class="flex justify-between items-center"><strong>Login / Signup</strong><button onclick="closeModal('loginModal')">✖</button></div>
+      <div class="row mt-8">
+        <button id="authLoginTab" class="btn secondary" aria-pressed="true">Login</button>
+        <button id="authSignupTab" class="btn secondary" aria-pressed="false">Sign up</button>
+      </div>
+      <div id="authMsg" class="small muted mt-8"></div>
+      <label>Email<input id="client_email" type="email" autocomplete="email"/></label>
+      <label id="label_name" class="hidden">Name<input id="client_name" autocomplete="name"/></label>
+      <label>Password<input id="client_password" type="password" autocomplete="current-password"/></label>
+      <div class="row mt-10">
+        <button id="loginSubmit" class="btn">Continue</button>
+        <button onclick="closeModal('loginModal')" class="btn secondary">Cancel</button>
+      </div>
+      <div class="small muted mt-8">Tip: Without keys, this falls back to demo login (no password).</div>
+    </div>
+  </div>
+
+  <!-- Booking Modal -->
+  <div id="bookingModal" class="modal">
+    <div class="panel">
+      <div class="flex justify-between items-center"><strong>Book Service</strong><button onclick="closeModal('bookingModal')">✖</button></div>
+      <div id="bookingBody"></div>
+    </div>
+  </div>
+
+  <!-- Supabase (optional) -->
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="config.js"></script>
+  <script src="script.js"></script>
+</body>
+</html>
